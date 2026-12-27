@@ -116,6 +116,9 @@ function updateThemeAndHeader() {
     }`;
   });
 
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) themeMeta.setAttribute('content', isHira ? '#C83E37' : '#2A5C8A');
+
   document.getElementById('viewChart').classList.toggle('hidden', state.tab !== 'chart');
   document.getElementById('viewWrite').classList.toggle('hidden', state.tab !== 'write');
   document.getElementById('viewQuiz').classList.toggle('hidden', state.tab !== 'quiz');
@@ -783,5 +786,17 @@ window.addEventListener('resize', () => {
   if (state.tab === 'write') resizeCanvas();
 });
 
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  // Service workers require http(s) or localhost; skip on file://
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch((err) => {
+      console.warn('Service worker registration failed:', err);
+    });
+  });
+}
+
 // Initial render
 renderCurrentTab();
+registerServiceWorker();
