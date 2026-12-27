@@ -22,6 +22,7 @@ const state = {
   quizScore: 0,
   quizTotal: 0,
   quizStreak: 0,
+  headerCollapsed: false,
   learned: { hira: [], kata: [] }
 };
 
@@ -101,6 +102,11 @@ function updateThemeAndHeader() {
   const badge = document.getElementById('brandBadge');
   badge.textContent = isHira ? 'あ' : 'ア';
   badge.className = `w-9 h-9 rounded-xl flex items-center justify-center font-jp font-bold text-lg text-white shadow-sm ${isHira ? 'bg-hira' : 'bg-kata'}`;
+  const badgeMini = document.getElementById('brandBadgeMini');
+  if (badgeMini) {
+    badgeMini.textContent = isHira ? 'あ' : 'ア';
+    badgeMini.className = `w-7 h-7 rounded-lg flex items-center justify-center font-jp font-bold text-sm text-white shadow-sm flex-shrink-0 ${isHira ? 'bg-hira' : 'bg-kata'}`;
+  }
 
   const btnHira = document.getElementById('btnScriptHira');
   const btnKata = document.getElementById('btnScriptKata');
@@ -118,6 +124,23 @@ function updateThemeAndHeader() {
 
   const themeMeta = document.querySelector('meta[name="theme-color"]');
   if (themeMeta) themeMeta.setAttribute('content', isHira ? '#C83E37' : '#2A5C8A');
+
+  const collapsed = !!state.headerCollapsed;
+  const headerContent = document.getElementById('headerContent');
+  const collapsedBar = document.getElementById('headerCollapsedBar');
+  if (headerContent) headerContent.classList.toggle('hidden', collapsed);
+  if (collapsedBar) collapsedBar.classList.toggle('hidden', !collapsed);
+
+  const btnToggle = document.getElementById('btnToggleNavbar');
+  const btnShow = document.getElementById('btnShowNavbar');
+  if (btnToggle) {
+    btnToggle.setAttribute('aria-expanded', String(!collapsed));
+    btnToggle.title = 'Sembunyikan navbar';
+  }
+  if (btnShow) {
+    btnShow.setAttribute('aria-expanded', String(!collapsed));
+    btnShow.title = 'Tampilkan navbar';
+  }
 
   document.getElementById('viewChart').classList.toggle('hidden', state.tab !== 'chart');
   document.getElementById('viewWrite').classList.toggle('hidden', state.tab !== 'write');
@@ -748,6 +771,16 @@ document.getElementById('btnStepNext').addEventListener('click', () => {
   if (state.strokeStep < 0 || state.strokeStep >= data.strokeGroups.length - 1) state.strokeStep = 0;
   else state.strokeStep++;
   renderStrokeOrderOverlay(data, -1);
+});
+
+// Header toggle
+document.getElementById('btnToggleNavbar').addEventListener('click', () => {
+  state.headerCollapsed = true;
+  updateThemeAndHeader();
+});
+document.getElementById('btnShowNavbar').addEventListener('click', () => {
+  state.headerCollapsed = false;
+  updateThemeAndHeader();
 });
 
 // Quiz events
