@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kanaku-v3';
+const CACHE_NAME = 'kanaku-v10';
 const APP_SHELL = [
   './',
   './index.html',

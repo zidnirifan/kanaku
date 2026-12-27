@@ -15,7 +15,9 @@ const state = {
   currentStroke: null,
   isDrawing: false,
   modalCharObj: null,
-  quizScope: 'basic',      // 'basic' | 'all'
+  quizScope: 'basic',      // 'basic' | 'all' | 'custom'
+  quizCustom: [],
+  quizCustomOpen: false,
   quizCurrent: null,
   quizOptions: [],
   quizAnswered: false,
@@ -501,24 +503,94 @@ function renderWriteView() {
 
 // ==================== QUIZ VIEW ====================
 function getQuizPool() {
-  return state.quizScope === 'basic' ? BASIC_LIST : ALL_LIST;
+  if (state.quizScope === 'all') return ALL_LIST;
+  if (state.quizScope === 'custom') {
+    const selected = new Set(state.quizCustom);
+    return ALL_LIST.filter(item => selected.has(getChar(item)));
+  }
+  return BASIC_LIST;
+}
+
+function renderQuizCustomPicker() {
+  const panel = document.getElementById('quizCustomPanel');
+  const picker = document.getElementById('quizCustomPicker');
+  const countEl = document.getElementById('quizCustomCount');
+  const summary = document.getElementById('quizCustomSummary');
+  const summaryCount = document.getElementById('quizCustomSummaryCount');
+  const closeBtn = document.getElementById('btnQuizCustomClose');
+  if (!panel || !picker) return;
+
+  const isHira = state.script === 'hira';
+  const isCustom = state.quizScope === 'custom';
+  const showPanel = isCustom && state.quizCustomOpen;
+  panel.classList.toggle('hidden', !showPanel);
+  if (summary) summary.classList.toggle('hidden', !(isCustom && !showPanel));
+  if (!isCustom) return;
+
+  // Keep only chars that exist in current script
+  const valid = new Set(ALL_LIST.map(getChar));
+  state.quizCustom = state.quizCustom.filter(ch => valid.has(ch));
+
+  picker.innerHTML = '';
+  ALL_LIST.forEach(item => {
+    const ch = getChar(item);
+    const active = state.quizCustom.includes(ch);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `px-1.5 py-2 rounded-lg border text-sm font-jp font-semibold transition-colors ${
+      active
+        ? (isHira ? 'bg-hira-soft border-hira/40 text-hira' : 'bg-kata-soft border-kata/40 text-kata')
+        : 'bg-surface border-line text-sumi hover:bg-line/30'
+    }`;
+    btn.textContent = ch;
+    btn.title = `${ch} (${item.romaji})`;
+    btn.addEventListener('click', () => {
+      const idx = state.quizCustom.indexOf(ch);
+      if (idx >= 0) state.quizCustom.splice(idx, 1);
+      else state.quizCustom.push(ch);
+      state.quizCurrent = null;
+      renderQuiz();
+    });
+    picker.appendChild(btn);
+  });
+
+  if (countEl) countEl.textContent = `${state.quizCustom.length} huruf dipilih`;
+  if (summaryCount) summaryCount.textContent = String(state.quizCustom.length);
+  if (closeBtn) closeBtn.disabled = state.quizCustom.length < 4;
 }
 
 function nextQuizQuestion() {
   const pool = getQuizPool();
+  if (pool.length === 0) {
+    state.quizCurrent = null;
+    state.quizOptions = [];
+    state.quizAnswered = false;
+    renderQuiz();
+    return;
+  }
   const target = pool[Math.floor(Math.random() * pool.length)];
   const usedRomaji = new Set([target.romaji]);
   const options = [target];
 
-  // Pick 3 distractors with unique romaji
+  // Prefer distractors from the custom selection when it has enough unique romaji
+  const customPool = getQuizPool();
+  const distractorPool = (state.quizScope === 'custom' && new Set(customPool.map(i => i.romaji)).size >= 4)
+    ? customPool
+    : ALL_LIST;
   let guard = 0;
-  while (options.length < 4 && guard < 200) {
+  while (options.length < 4 && guard < 300) {
     guard++;
-    const cand = pool[Math.floor(Math.random() * pool.length)];
+    const cand = distractorPool[Math.floor(Math.random() * distractorPool.length)];
     if (!usedRomaji.has(cand.romaji)) {
       usedRomaji.add(cand.romaji);
       options.push(cand);
     }
+  }
+  // Fallback: fill from all chars if still short
+  guard = 0;
+  while (options.length < 4 && guard < 50) {
+    guard++;
+    options.push(ALL_LIST[Math.floor(Math.random() * ALL_LIST.length)]);
   }
 
   // Shuffle
@@ -535,17 +607,30 @@ function nextQuizQuestion() {
 
 function renderQuiz() {
   const isHira = state.script === 'hira';
-  const isBasic = state.quizScope === 'basic';
+  const scope = state.quizScope;
+  const scopeBtnClass = (active) => `px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+    active ? (isHira ? 'bg-hira text-white' : 'bg-kata text-white') : 'text-muted hover:text-sumi'
+  }`;
 
-  document.getElementById('btnQuizScopeBasic').className = `px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-    isBasic ? (isHira ? 'bg-hira text-white' : 'bg-kata text-white') : 'text-muted hover:text-sumi'
-  }`;
-  document.getElementById('btnQuizScopeAll').className = `px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-    !isBasic ? (isHira ? 'bg-hira text-white' : 'bg-kata text-white') : 'text-muted hover:text-sumi'
-  }`;
+  document.getElementById('btnQuizScopeBasic').className = scopeBtnClass(scope === 'basic');
+  document.getElementById('btnQuizScopeAll').className = scopeBtnClass(scope === 'all');
+  const customBtn = document.getElementById('btnQuizScopeCustom');
+  if (customBtn) customBtn.className = scopeBtnClass(scope === 'custom');
+
+  renderQuizCustomPicker();
 
   document.getElementById('quizScore').textContent = `${state.quizScore}/${state.quizTotal}`;
   document.getElementById('quizStreak').textContent = `${state.quizStreak}`;
+
+  if (scope === 'custom' && getQuizPool().length === 0) {
+    const charEl = document.getElementById('quizChar');
+    charEl.textContent = '？';
+    charEl.className = `font-jp text-7xl sm:text-8xl font-bold leading-none select-none ${isHira ? 'text-hira' : 'text-kata'}`;
+    const optionsEl = document.getElementById('quizOptions');
+    optionsEl.innerHTML = '<div class="col-span-2 text-sm text-muted text-center py-4 border border-dashed border-line rounded-xl bg-washi/60">Pilih minimal 1 huruf dulu untuk mulai kuis custom.</div>';
+    document.getElementById('quizFeedback').classList.add('hidden');
+    return;
+  }
 
   if (!state.quizCurrent) {
     nextQuizQuestion();
@@ -628,6 +713,11 @@ document.getElementById('btnScriptHira').addEventListener('click', () => {
   state.strokes = [];
   state.strokeStep = -1;
   state.quizCurrent = null;
+  // keep custom selection but remap to current script chars
+  state.quizCustom = state.quizCustom.map(ch => {
+    const m = ALL_LIST.find(i => i.hira === ch || i.kata === ch);
+    return m ? m.hira : ch;
+  });
   renderCurrentTab();
 });
 
@@ -638,6 +728,11 @@ document.getElementById('btnScriptKata').addEventListener('click', () => {
   state.strokes = [];
   state.strokeStep = -1;
   state.quizCurrent = null;
+  // keep custom selection but remap to current script chars
+  state.quizCustom = state.quizCustom.map(ch => {
+    const m = ALL_LIST.find(i => i.hira === ch || i.kata === ch);
+    return m ? m.kata : ch;
+  });
   renderCurrentTab();
 });
 
@@ -814,6 +909,36 @@ document.getElementById('btnQuizScopeBasic').addEventListener('click', () => {
 document.getElementById('btnQuizScopeAll').addEventListener('click', () => {
   state.quizScope = 'all';
   nextQuizQuestion();
+});
+document.getElementById('btnQuizScopeCustom').addEventListener('click', () => {
+  if (state.quizScope === 'custom') {
+    state.quizCustomOpen = !state.quizCustomOpen;
+  } else {
+    state.quizScope = 'custom';
+    state.quizCustomOpen = true;
+  }
+  state.quizCurrent = null;
+  renderQuiz();
+});
+document.getElementById('btnQuizCustomSelectAll').addEventListener('click', () => {
+  state.quizCustom = ALL_LIST.map(getChar);
+  state.quizCurrent = null;
+  renderQuiz();
+});
+document.getElementById('btnQuizCustomClear').addEventListener('click', () => {
+  state.quizCustom = [];
+  state.quizCurrent = null;
+  renderQuiz();
+});
+document.getElementById('btnQuizCustomClose').addEventListener('click', () => {
+  if (state.quizCustom.length < 4) return;
+  state.quizCustomOpen = false;
+  state.quizCurrent = null;
+  renderQuiz();
+});
+document.getElementById('btnQuizCustomEdit').addEventListener('click', () => {
+  state.quizCustomOpen = true;
+  renderQuiz();
 });
 document.getElementById('btnQuizAudio').addEventListener('click', () => {
   if (state.quizCurrent) speakKana(getChar(state.quizCurrent));

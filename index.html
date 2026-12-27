@@ -261,13 +261,16 @@
     <section id="viewQuiz" class="hidden fade-in max-w-xl mx-auto">
       <div class="bg-surface border border-line rounded-2xl p-5 sm:p-8 shadow-sm">
         <!-- Quiz Header Controls -->
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div class="inline-flex bg-washi p-1 rounded-xl border border-line">
             <button id="btnQuizScopeBasic" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold transition-all">
               Dasar
             </button>
             <button id="btnQuizScopeAll" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold transition-all">
               Semua
+            </button>
+            <button id="btnQuizScopeCustom" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold transition-all">
+              Pilih Sendiri
             </button>
           </div>
 
@@ -276,6 +279,29 @@
             <div class="text-muted">Beruntun: <strong id="quizStreak" class="text-matcha tabular-nums">0</strong></div>
             <button id="btnQuizReset" type="button" class="text-muted hover:text-sumi underline">Reset</button>
           </div>
+        </div>
+
+        <!-- Custom Quiz Picker -->
+        <div id="quizCustomPanel" class="hidden mb-5 p-3 rounded-xl border border-line bg-washi/70">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <p class="text-xs font-semibold text-sumi">Pilih huruf untuk kuis</p>
+              <p id="quizCustomCount" class="text-[11px] text-muted">0 huruf dipilih</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-[11px]">
+              <button id="btnQuizCustomSelectAll" type="button" class="px-2 py-1 rounded-lg border border-line bg-surface hover:bg-line/30 text-sumi font-medium">Pilih Semua</button>
+              <button id="btnQuizCustomClear" type="button" class="px-2 py-1 rounded-lg border border-line bg-surface hover:bg-line/30 text-sumi font-medium">Kosongkan</button>
+              <button id="btnQuizCustomClose" type="button" disabled class="px-2.5 py-1 rounded-lg text-white font-semibold bg-hira hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed">Tutup &amp; Mulai</button>
+            </div>
+          </div>
+          <div id="quizCustomPicker" class="grid grid-cols-6 sm:grid-cols-8 gap-1.5 max-h-40 overflow-y-auto pr-1">
+            <!-- Populated by JS -->
+          </div>
+          <p class="mt-2 text-[11px] text-muted">Tip: klik huruf untuk memilih/membatalkan. Pilih minimal 4 huruf untuk menutup panel dan mulai kuis dari pilihanmu.</p>
+        </div>
+        <div id="quizCustomSummary" class="hidden mb-5 px-3 py-2 rounded-xl border border-line bg-washi/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-muted"><strong id="quizCustomSummaryCount" class="text-sumi">0</strong> huruf dipilih untuk kuis</span>
+          <button id="btnQuizCustomEdit" type="button" class="px-2.5 py-1 rounded-lg border border-line bg-surface hover:bg-line/30 text-sumi font-medium text-[11px]">Ubah Pilihan</button>
         </div>
 
         <!-- Question Display -->
