@@ -359,7 +359,10 @@ function renderCanvas() {
   });
   ctx.restore();
 
-  document.getElementById('strokeBadge').textContent = `Goresan: ${state.strokes.length}`;
+  const strokeData = (typeof strokeDataCache !== 'undefined' && strokeDataCache.get(ch)) ? strokeDataCache.get(ch) : null;
+  const totalStrokes = strokeData && Array.isArray(strokeData.strokeGroups) ? strokeData.strokeGroups.length : 0;
+  const totalLabel = totalStrokes > 0 ? String(totalStrokes) : '…';
+  document.getElementById('strokeBadge').textContent = `Goresan: ${state.strokes.length}/${totalLabel}`;
   document.getElementById('btnUndo').disabled = state.strokes.length === 0;
 }
 
@@ -417,7 +420,21 @@ function renderWriteView() {
       ? `Contoh: ${item.exHira} (${item.exHiraRomaji}) · ${item.exHiraIndo}`
       : `Contoh: ${item.exKata} (${item.exKataRomaji}) · ${item.exKataIndo}`;
 
-  document.getElementById('guideBtnLabel').textContent = `Panduan: ${state.showGuide ? 'Nyala' : 'Mati'}`;
+  const guideLabel = document.getElementById('guideBtnLabel');
+  if (guideLabel) guideLabel.textContent = 'Panduan';
+  const guideBtn = document.getElementById('btnToggleGuide');
+  if (guideBtn) {
+    guideBtn.className = `px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border flex items-center gap-1.5 transition-colors ${
+      state.showGuide ? 'bg-hira text-white border-hira hover:opacity-90' : 'border-line bg-surface hover:bg-washi text-sumi'
+    }`;
+  }
+  const strokeOrderBtn = document.getElementById('btnToggleStrokeOrder');
+  if (strokeOrderBtn) {
+    strokeOrderBtn.className = `px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border flex items-center gap-1.5 transition-colors ${
+      state.showStrokeOrder ? 'bg-hira text-white border-hira hover:opacity-90' : 'border-line bg-surface hover:bg-washi text-sumi'
+    }`;
+    strokeOrderBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.25 8.25h13.5m-13.5 7.5h13.5m-10.5-10.5v13.5m7.5-13.5v13.5"/></svg><span class="hidden sm:inline">Urutan</span>';
+  }
 
   const btnNext = document.getElementById('btnNextChar');
   btnNext.className = `px-3 py-1.5 rounded-xl text-xs font-semibold text-white hover:opacity-90 ${isHira ? 'bg-hira' : 'bg-kata'}`;
@@ -697,8 +714,7 @@ document.getElementById('btnClear').addEventListener('click', () => {
 });
 document.getElementById('btnToggleGuide').addEventListener('click', () => {
   state.showGuide = !state.showGuide;
-  document.getElementById('guideBtnLabel').textContent = `Panduan: ${state.showGuide ? 'Nyala' : 'Mati'}`;
-  renderCanvas();
+  renderWriteView();
 });
 document.querySelectorAll('.brush-btn').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -737,6 +753,13 @@ document.getElementById('btnToggleStrokeOrder').addEventListener('click', () => 
   const ch = getChar(list[state.writeIndex]);
   renderStrokeOrderOverlay(strokeDataCache.get(ch) || null, -1);
   renderCanvas();
+  // refresh toggle button active styling
+  const strokeOrderBtn = document.getElementById('btnToggleStrokeOrder');
+  if (strokeOrderBtn) {
+    strokeOrderBtn.className = `px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border flex items-center gap-1.5 transition-colors ${
+      state.showStrokeOrder ? 'bg-hira text-white border-hira hover:opacity-90' : 'border-line bg-surface hover:bg-washi text-sumi'
+    }`;
+  }
 });
 document.getElementById('btnPlayStrokeAnim').addEventListener('click', () => {
   state.showStrokeOrder = true;

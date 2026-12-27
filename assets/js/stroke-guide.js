@@ -164,16 +164,8 @@ function getAccentSoftRgba(alpha) {
   return state.script === 'hira' ? `rgba(200, 62, 55, ${alpha})` : `rgba(42, 92, 138, ${alpha})`;
 }
 
-function updateStrokeHintSource(data) {
-  const hint = document.getElementById('strokeHintText');
-  if (!hint) return;
-  if (!data) {
-    hint.innerHTML = 'Ikuti bayangan huruf di atas garis bantu kotak. Koneksi internet diperlukan untuk panduan urutan goresan.';
-  } else if (data.source === 'animcjk') {
-    hint.innerHTML = 'Ikuti nomor urut <strong>1, 2, 3…</strong> atau putar animasi untuk melihat urutan menulis (data <strong>AnimCJK</strong>).';
-  } else {
-    hint.innerHTML = 'Ikuti nomor urut <strong>1, 2, 3…</strong> atau putar animasi untuk melihat urutan menulis (fallback KanjiVG).';
-  }
+function updateStrokeHintSource(_data) {
+  // Hint text removed from UI by design.
 }
 
 function renderStrokeOrderOverlay(data, animateStepIndex = -1) {
@@ -189,7 +181,12 @@ function renderStrokeOrderOverlay(data, animateStepIndex = -1) {
   const btnToggle = document.getElementById('btnToggleStrokeOrder');
   const statusEl = document.getElementById('strokeOrderStatus');
 
-  if (btnToggle) btnToggle.textContent = `Urutan: ${state.showStrokeOrder ? 'Nyala' : 'Mati'}`;
+  if (btnToggle) {
+    btnToggle.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.25 8.25h13.5m-13.5 7.5h13.5m-10.5-10.5v13.5m7.5-13.5v13.5"/></svg><span class="hidden sm:inline">Urutan</span>';
+    btnToggle.className = `px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border flex items-center gap-1.5 transition-colors ${
+      state.showStrokeOrder ? 'bg-hira text-white border-hira hover:opacity-90' : 'border-line bg-surface hover:bg-washi text-sumi'
+    }`;
+  }
   updateStrokeHintSource(data);
 
   if (!data || !data.strokeGroups || data.strokeGroups.length === 0) {
